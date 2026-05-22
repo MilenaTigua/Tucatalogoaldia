@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net: Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper: Valid ID Format
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Helper: Incoming Data Shortcut
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // Helper: Is Valid Product Schema
+    function isValidProduct(data) {
+      return data.keys().hasAll(['codigo_catalogo', 'nombre', 'descripcion', 'precio_normal', 'precio_oferta', 'marca', 'categoria', 'destacado', 'imagen_url'])
+        && data.keys().size() == 9
+        && data.codigo_catalogo is string && data.codigo_catalogo.size() > 0 && data.codigo_catalogo.size() <= 50
+        && data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 100
+        && data.descripcion is string && data.descripcion.size() <= 1000
+        && data.precio_normal is number && data.precio_normal >= 0
+        && data.precio_oferta is number && data.precio_oferta >= 0
+        && data.marca is string && (data.marca == 'esika' || data.marca == 'cyzone' || data.marca == 'lbel')
+        && data.categoria is string && (
+          data.categoria == 'Ofertas' ||
+          data.categoria == 'Fragancias' ||
+          data.categoria == 'Maquillaje' ||
+          data.categoria == 'Cuidado Personal' ||
+          data.categoria == 'Tratamiento Facial' ||
+          data.categoria == 'Hombres' ||
+          data.categoria == 'Niños'
+        )
+        && data.destacado is bool
+        && data.imagen_url is string && data.imagen_url.size() <= 2000;
+    }
+
+    // Helper: Is Valid Order Schema
+    function isValidOrder(data) {
+      return data.keys().hasAll(['nombre_cliente', 'telefono_cliente', 'direccion_cliente', 'metodo_abono', 'productos_resumen', 'total_pedido', 'abono_requerido', 'saldo_recibir', 'fecha_creacion', 'status'])
+        && data.keys().size() == 10
+        && data.nombre_cliente is string && data.nombre_cliente.size() > 0 && data.nombre_cliente.size() <= 200
+        && data.telefono_cliente is string && data.telefono_cliente.size() > 0 && data.telefono_cliente.size() <= 40
+        && data.direccion_cliente is string && data.direccion_cliente.size() > 0 && data.direccion_cliente.size() <= 500
+        && data.metodo_abono is string && (data.metodo_abono == 'transferencia' || data.metodo_abono == 'deposito')
+        && data.productos_resumen is string && data.productos_resumen.size() <= 4000
+        && data.total_pedido is number && data.total_pedido >= 0
+        && data.abono_requerido is number && data.abono_requerido >= 0
+        && data.saldo_recibir is number && data.saldo_recibir >= 0
+        && data.fecha_creacion is string && data.fecha_creacion.size() <= 100
+        && data.status is string && (data.status == 'pendiente' || data.status == 'procesado' || data.status == 'entregado');
+    }
+
+    // Helper: Is Admin verification based on the secure verified email
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'mile.tigua@gmail.com';
+    }
+
+    // 2. Collection: Products (ReadOnly for general public, write-protected)
+    match /products/{productId} {
+      allow read, get, list: if true;
+      
+      // Creating, updating, deleting products is safeguarded
+      allow write: if isAdmin();
+    }
+
+    // 3. Collection: Orders (Anonymous creation, read-by-ID only for checkout confirmation, no bulk list harvesting)
+    match /orders/{orderId} {
+      // Allow customers or delivery team to retrieve a specific order if they know the document ID
+      allow get: if true;
+      
+      // Stop list queries to prevent scanning/scraping of orders unless the authorized admin
+      allow list: if isAdmin();
+
+      // Allow anyone to create an order as long as it has a valid schema, starts with status 'pendiente', 
+      // and satisfies math constraints (abono + saldo == total)
+      allow create: if isValidOrder(incoming()) 
+        && incoming().status == 'pendiente'
+        && incoming().total_pedido == (incoming().abono_requerido + incoming().saldo_recibir);
+
+      // Updates and deletes are restricted for safety unless verified through administration.
+      allow update, delete: if isAdmin();
+    }
+  }
+}

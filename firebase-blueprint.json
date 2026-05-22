@@ -1,0 +1,110 @@
+{
+  "entities": {
+    "product": {
+      "title": "Product",
+      "description": "Products available in the catalog (Esika, Cyzone, L'Bel) in Ecuador",
+      "type": "object",
+      "properties": {
+        "codigo_catalogo": {
+          "type": "string",
+          "description": "Unique catalog numerical or alphanumeric code"
+        },
+        "nombre": {
+          "type": "string",
+          "description": "Product name"
+        },
+        "descripcion": {
+          "type": "string",
+          "description": "Short description of the product"
+        },
+        "precio_normal": {
+          "type": "number",
+          "description": "Original retail price before discount"
+        },
+        "precio_oferta": {
+          "type": "number",
+          "description": "Discounted product price in USD"
+        },
+        "imagen_url": {
+          "type": "string",
+          "description": "Static image URL of the product representation"
+        },
+        "marca": {
+          "type": "string",
+          "enum": ["esika", "cyzone", "lbel"],
+          "description": "Brand ownership of the brand catalog"
+        },
+        "categoria": {
+          "type": "string",
+          "enum": ["Ofertas", "Fragancias", "Maquillaje", "Cuidado Personal", "Tratamiento Facial", "Hombres", "Niños"],
+          "description": "The category filter group"
+        },
+        "destacado": {
+          "type": "boolean",
+          "description": "Whether the product is displayed in the featured section of the landing page"
+        }
+      },
+      "required": ["codigo_catalogo", "nombre", "precio_normal", "precio_oferta", "marca", "categoria", "destacado"]
+    },
+    "order": {
+      "title": "Order",
+      "description": "Customer order containing personal details and products selected",
+      "type": "object",
+      "properties": {
+        "nombre_cliente": {
+          "type": "string",
+          "description": "Full name of the purchasing customer"
+        },
+        "telefono_cliente": {
+          "type": "string",
+          "description": "Phone number/WhatsApp of the customer"
+        },
+        "direccion_cliente": {
+          "type": "string",
+          "description": "Ecuador delivery address / reference"
+        },
+        "metodo_abono": {
+          "type": "string",
+          "enum": ["transferencia", "deposito"],
+          "description": "Method to deposit the 50% downpayment"
+        },
+        "productos_resumen": {
+          "type": "string",
+          "description": "Concatenated summary of purchased products and quantities"
+        },
+        "total_pedido": {
+          "type": "number",
+          "description": "Total order price in USD"
+        },
+        "abono_requerido": {
+          "type": "number",
+          "description": "Required 50% abono in USD"
+        },
+        "saldo_recibir": {
+          "type": "number",
+          "description": "Remaining 50% balance in USD due on delivery"
+        },
+        "fecha_creacion": {
+          "type": "string",
+          "description": "Creation timestamp in standard format"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pendiente", "procesado", "entregado"],
+          "description": "Standard state workflow of order execution"
+        }
+      },
+      "required": ["nombre_cliente", "telefono_cliente", "direccion_cliente", "metodo_abono", "total_pedido", "abono_requerido", "saldo_recibir", "fecha_creacion", "status"]
+    }
+  },
+  "firestore": {
+    "products/{productId}": {
+      "schema": "product",
+      "description": "Catalog products query collection"
+    },
+    "orders/{orderId}": {
+      "schema": "order",
+      "description": "Customer order processing collection"
+    }
+  }
+}

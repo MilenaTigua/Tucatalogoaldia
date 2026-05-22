@@ -1,0 +1,8 @@
+{
+  "name": "Catálogo de Cosméticos Ecuador",
+  "description": "Catálogo unificado para productos Ésika, Cyzone y L'Bel en Ecuador con sistema de abono del 50/50 y envío de pedidos automatizado por WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
